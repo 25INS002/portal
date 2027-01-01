@@ -77,9 +77,9 @@ export default function AuthPage() {
     setLoading(true);
     try {
       await api.post("/accounts/verify-otp/", { username: email, otp });
-      toast.success("Account verified");
+      toast.success("Account verified. Please sign in.");
+      setIsSignUp(false);
       setStep("form");
-      setTimeout(() => router.push("/"), 1500);
     } catch (e: any) {
       toast.error(e?.response?.data?.error || "Invalid OTP");
     } finally {

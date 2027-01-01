@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
         source: "/api/:path*",
         destination: "http://72.60.102.111:8000/api/:path*",
       },
+      {
+        source: "/media/:path*",
+        destination: "http://127.0.0.1:8000/media/:path*",
+      },
     ];
   },
 
@@ -23,6 +27,12 @@ const nextConfig: NextConfig = {
       {
         protocol: 'http',
         hostname: 'localhost',
+        port: '8000',
+        pathname: '/media/**',
+      },
+      {
+        protocol: 'http',
+        hostname: '127.0.0.1',
         port: '8000',
         pathname: '/media/**',
       },

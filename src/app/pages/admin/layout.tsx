@@ -7,6 +7,7 @@ const tabs = [
     { name: "Events", href: "events" },
     { name: "Services", href: "services" },
     { name: "PIGA", href: "piga" },
+    { name: "Curiosity", href: "curiosity" },
     { name: "Assign Access", href: "access" },
     { name: "Feedback", href: "feedback" },
     { name: "Media", href: "media" },

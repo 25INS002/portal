@@ -34,6 +34,7 @@ import {
   Download,
   Eye,
   Rocket,
+  Compass,
   CheckCircle2,
   XCircle,
   RotateCcw,
@@ -137,6 +138,7 @@ const HistoryPage: React.FC = () => {
     Record<number, EventParticipation>
   >({});
   const [pigaApplications, setPigaApplications] = useState<PigaApplication[]>([]);
+  const [curiosityApplications, setCuriosityApplications] = useState<PigaApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState("services");
@@ -144,9 +146,11 @@ const HistoryPage: React.FC = () => {
   const [selectedRequest, setSelectedRequest] = useState<ServiceRequest | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [selectedPiga, setSelectedPiga] = useState<PigaApplication | null>(null);
+  const [selectedCuriosity, setSelectedCuriosity] = useState<PigaApplication | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [eventDetailsOpen, setEventDetailsOpen] = useState(false);
   const [pigaDetailsOpen, setPigaDetailsOpen] = useState(false);
+  const [curiosityDetailsOpen, setCuriosityDetailsOpen] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -174,6 +178,15 @@ const HistoryPage: React.FC = () => {
       } catch (pigaErr) {
         console.error("Error fetching PIGA applications:", pigaErr);
         setPigaApplications([]);
+      }
+
+      // Fetch Curiosity Project applications
+      try {
+        const curResponse = await api.get<PigaApplication[]>("/curiosity/my-applications/");
+        setCuriosityApplications(curResponse.data);
+      } catch (curErr) {
+        console.error("Error fetching Curiosity applications:", curErr);
+        setCuriosityApplications([]);
       }
 
       setError("");
@@ -705,7 +718,8 @@ For queries: events@i2edc.com
               {[
                 { id: "services", label: "Services", icon: Package, count: serviceRequests.length },
                 { id: "events", label: "Events", icon: Calendar, count: participatingEvents.length },
-                { id: "piga", label: "PIGA", icon: Rocket, count: pigaApplications.length }
+                { id: "piga", label: "PIGA", icon: Rocket, count: pigaApplications.length },
+                { id: "curiosity", label: "Curiosity Project", icon: Compass, count: curiosityApplications.length }
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -954,6 +968,77 @@ For queries: events@i2edc.com
                   })
                )}
             </TabsContent>
+
+            <TabsContent value="curiosity" className="space-y-4">
+               {curiosityApplications.length === 0 ? (
+                  <div className="text-center py-20 bg-white dark:bg-white/5 rounded-2xl border border-dashed border-gray-200 dark:border-white/10">
+                     <Compass className="w-12 h-12 mx-auto text-gray-400 dark:text-muted-foreground mb-4 opacity-50" />
+                     <h3 className="text-lg font-medium text-gray-900 dark:text-white">No Curiosity Project applications</h3>
+                     <p className="text-sm text-gray-500 dark:text-muted-foreground">Submit a proposal through the Curiosity Project page to see your applications here.</p>
+                  </div>
+               ) : (
+                  curiosityApplications.map(app => {
+                     const cfg = pigaStatusConfig[app.status] || { label: app.status, color: "text-gray-400 bg-gray-400/10 border-gray-400/20" };
+                     return (
+                        <motion.div
+                           initial={{ opacity: 0, y: 10 }}
+                           animate={{ opacity: 1, y: 0 }}
+                           transition={{ duration: 0.3 }}
+                           key={app.id}
+                        >
+                        <Card className="bg-white dark:bg-[#0A0A0A] border-gray-200 dark:border-white/10 text-gray-900 dark:text-white hover:border-gray-300 dark:hover:border-white/20 transition-all shadow-sm dark:shadow-none">
+                           <CardHeader className="pb-3 border-b border-gray-100 dark:border-white/5 mb-3">
+                             <div className="flex justify-between items-start">
+                                <div>
+                                   <CardTitle className="text-gray-900 dark:text-white text-lg font-semibold">{app.project_title}</CardTitle>
+                                   <CardDescription className="text-gray-500 dark:text-muted-foreground mt-1 flex items-center gap-2">
+                                     <Clock className="w-3 h-3" /> {formatDate(app.submitted_at)}
+                                   </CardDescription>
+                                </div>
+                                <Badge variant="outline" className={`${cfg.color} border py-0.5 px-3 uppercase text-[10px] tracking-wider font-semibold rounded-full`}>
+                                  {cfg.label}
+                                </Badge>
+                             </div>
+                           </CardHeader>
+                          <CardContent className="space-y-4">
+                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                   <p className="text-xs font-semibold text-gray-500 dark:text-muted-foreground uppercase mb-1">Organisation</p>
+                                   <p className="text-sm font-medium text-gray-900 dark:text-white">{app.organisation}</p>
+                                </div>
+                                <div>
+                                   <p className="text-xs font-semibold text-gray-500 dark:text-muted-foreground uppercase mb-1">Lead Applicant</p>
+                                   <p className="text-sm font-medium text-gray-900 dark:text-white">{app.full_name}</p>
+                                </div>
+                             </div>
+                             <div>
+                                <p className="text-xs font-semibold text-gray-500 dark:text-muted-foreground uppercase mb-1">Problem Statement / Inquiry</p>
+                                <p className="text-sm text-gray-600 dark:text-muted-foreground line-clamp-2">{app.elevator_pitch || "(Not provided)"}</p>
+                             </div>
+
+                             {app.status === "REVIEW_BACK" && app.review_feedback && (
+                                <div className="p-3 rounded-xl bg-orange-50 dark:bg-orange-500/10 border border-orange-200 dark:border-orange-500/20">
+                                   <p className="text-xs text-orange-700 dark:text-orange-300 flex items-start gap-2">
+                                      <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                                      <span>{app.review_feedback}</span>
+                                   </p>
+                                </div>
+                             )}
+                          </CardContent>
+                          <CardFooter className="flex justify-between pt-4 border-t border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/[0.02]">
+                             <div className="text-xs text-gray-500 dark:text-muted-foreground flex items-center gap-1">
+                                <Clock className="w-3 h-3" /> Updated: {formatDate(app.updated_at)}
+                             </div>
+                             <Button size="sm" onClick={() => { setSelectedCuriosity(app); setCuriosityDetailsOpen(true); }} className="bg-black dark:bg-white text-white dark:text-black hover:bg-black/90 dark:hover:bg-white/90 h-9">
+                                <Eye className="w-3 h-3 mr-2" /> Details
+                             </Button>
+                          </CardFooter>
+                       </Card>
+                       </motion.div>
+                     );
+                  })
+               )}
+            </TabsContent>
          </Tabs>
 
         {/* Dialogs */}
@@ -1067,6 +1152,89 @@ For queries: events@i2edc.com
                              { label: "Key Metrics", value: selectedPiga.key_metrics },
                              { label: "Customer Segments", value: selectedPiga.customer_segments },
                              { label: "12-Month Plan", value: selectedPiga.twelve_month_plan },
+                          ].map((sec, i) => (
+                             <div key={i} className="p-4 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-100 dark:border-white/5">
+                                <p className="text-xs uppercase tracking-wider text-gray-500 dark:text-muted-foreground font-semibold mb-2">{sec.label}</p>
+                                <p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
+                                   {sec.value || "(Not provided)"}
+                                </p>
+                             </div>
+                          ))}
+                       </div>
+                    </div>
+                 </>
+              )}
+           </DialogContent>
+        </Dialog>
+
+        {/* Curiosity Details Dialog */}
+        <Dialog open={curiosityDetailsOpen} onOpenChange={setCuriosityDetailsOpen}>
+           <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto border-gray-200 dark:border-white/10 bg-white dark:bg-[#0A0A0A] backdrop-blur-xl p-0">
+              {selectedCuriosity && (
+                 <>
+                    {/* Header */}
+                    <div className="sticky top-0 z-20 bg-white dark:bg-[#0A0A0A] border-b border-gray-200 dark:border-white/10 px-6 py-5">
+                       <DialogHeader>
+                          <div className="flex items-start justify-between">
+                             <div>
+                                <DialogTitle className="text-xl font-bold text-gray-900 dark:text-white mb-1">
+                                   {selectedCuriosity.project_title}
+                                </DialogTitle>
+                                <DialogDescription className="text-gray-500 dark:text-muted-foreground">
+                                   Submitted {formatDate(selectedCuriosity.submitted_at)}
+                                </DialogDescription>
+                             </div>
+                             {pigaStatusConfig[selectedCuriosity.status] && (
+                                <Badge variant="outline" className={`${pigaStatusConfig[selectedCuriosity.status].color} border py-0.5 px-3 uppercase text-[10px] tracking-wider font-semibold rounded-full`}>
+                                   {pigaStatusConfig[selectedCuriosity.status].label}
+                                </Badge>
+                             )}
+                          </div>
+                       </DialogHeader>
+                    </div>
+
+                    <div className="px-6 py-6 space-y-6">
+                       {/* Basic Info */}
+                       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                          {[
+                             { label: "Applicant", value: selectedCuriosity.full_name },
+                             { label: "Email", value: selectedCuriosity.email },
+                             { label: "Phone", value: selectedCuriosity.phone },
+                             { label: "Organisation", value: selectedCuriosity.organisation },
+                             { label: "Date", value: formatDate(selectedCuriosity.date) },
+                             { label: "Last Updated", value: formatDate(selectedCuriosity.updated_at) },
+                          ].map((item, i) => (
+                             <div key={i} className="p-3 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/5">
+                                <p className="text-[10px] uppercase tracking-wider text-gray-500 dark:text-muted-foreground font-semibold mb-1">{item.label}</p>
+                                <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{item.value || "N/A"}</p>
+                             </div>
+                          ))}
+                       </div>
+
+                       {/* Review feedback */}
+                       {selectedCuriosity.review_feedback && (
+                          <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20">
+                             <p className="text-xs uppercase tracking-wider text-amber-600 dark:text-amber-400 font-semibold mb-2 flex items-center gap-1.5">
+                                <AlertTriangle className="w-3.5 h-3.5" /> Review Feedback
+                             </p>
+                             <p className="text-sm text-amber-800 dark:text-amber-300 whitespace-pre-wrap">{selectedCuriosity.review_feedback}</p>
+                          </div>
+                       )}
+
+                       {/* Proposal sections */}
+                       <div className="space-y-4 pt-2">
+                          <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider">Curiosity Proposal Details</h3>
+                          {[
+                             { label: "Elevator Pitch / Problem Statement", value: selectedCuriosity.elevator_pitch },
+                             { label: "Team Members & Roles", value: selectedCuriosity.team },
+                             { label: "Problem Exploration & Novelty", value: selectedCuriosity.problem_opportunity },
+                             { label: "Proposed Solution & Architecture", value: selectedCuriosity.solution_technology },
+                             { label: "Current Status", value: selectedCuriosity.current_status },
+                             { label: "Curiosity Value & Practical Impact", value: selectedCuriosity.unique_value_proposition },
+                             { label: "Cost & Budget Bifurcation", value: selectedCuriosity.cost_budget },
+                             { label: "Key Metrics & Milestones", value: selectedCuriosity.key_metrics },
+                             { label: "Target Beneficiaries & Use Cases", value: selectedCuriosity.customer_segments },
+                             { label: "Roadmap & Execution Timeline", value: selectedCuriosity.twelve_month_plan },
                           ].map((sec, i) => (
                              <div key={i} className="p-4 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-100 dark:border-white/5">
                                 <p className="text-xs uppercase tracking-wider text-gray-500 dark:text-muted-foreground font-semibold mb-2">{sec.label}</p>

@@ -31,6 +31,7 @@ export default function HeroFlyerCard() {
             src="/flyer.png"
             alt="Turning Ideas Into Reality Flyer"
             fill
+            sizes="(max-width: 768px) 100vw, 340px"
             className="object-cover transition-transform duration-500 group-hover:scale-105"
           />
           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors duration-300 flex items-center justify-center z-10">

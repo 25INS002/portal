@@ -16,6 +16,7 @@ const navItems = [
   { label: "Events", href: "/pages/events" },
   { label: "Prototypes", href: "/pages/prototypes" },
   { label: "PIGA", href: "/pages/piga" },
+  { label: "Curiosity", href: "/pages/curiosity-project" },
   { label: "Contact", href: "/pages/contact" },
   { label: "Login", href: "/auth?action=login" },
 ];
